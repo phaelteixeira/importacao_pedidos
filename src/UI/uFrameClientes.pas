@@ -30,6 +30,7 @@ type
     lblCodPortal: TLabel;
     btnSalvar: TButton;
     btnCancelar: TButton;
+    lblAvisoCodigo: TLabel;
     procedure btnNovoClick(Sender: TObject);
     procedure btnEditarClick(Sender: TObject);
     procedure btnCancelarClick(Sender: TObject);
@@ -41,10 +42,12 @@ type
     FModoEdicao: Boolean; // False = Cadastrando , True = Editando
     FIdEmEdicao: Integer; // ID do cliente que está sendo editado
     FVeioDoHistorico: Boolean;   // cadastro aberto a partir de uma rejeição
+    FCodigoOriginal: Integer;    // código do portal do cliente em edição, antes de qualquer troca
     procedure CarregarLista;
     procedure MostrarLista;
     procedure MostrarFormulario;
     procedure LimparFormulario;
+    function ClienteTemPedidos(AClienteId: Integer): Boolean;
   public
     { Public declarations }
     procedure Iniciar;
@@ -80,6 +83,18 @@ begin
   edtID.Text := IntToStr(FIdEmEdicao);
   edtCodPortal.Text := qryClientes.FieldByName('COD_PORTAL').AsString;
   edtNome.Text := qryClientes.FieldByName('NOME').AsString;
+  FCodigoOriginal := qryClientes.FieldByName('COD_PORTAL').AsInteger;
+  if ClienteTemPedidos(FIdEmEdicao) then
+  begin
+    edtCodPortal.ReadOnly := True;
+    lblAvisoCodigo.Caption := 'O código do portal não pode ser alterado: ' +
+      'este cliente já possui pedidos importados.';
+  end
+  else
+  begin
+    edtCodPortal.ReadOnly := False;
+    lblAvisoCodigo.Caption := '';
+  end;
   MostrarFormulario;
   edtNome.SetFocus;
 end;
@@ -121,6 +136,15 @@ begin
     Exit;
   end;
 
+  if FModoEdicao and (StrToInt(edtCodPortal.Text) <> FCodigoOriginal)
+     and ClienteTemPedidos(FIdEmEdicao) then
+  begin
+    ShowMessage('O código do portal não pode ser alterado: este cliente já ' +
+      'possui pedidos importados.');
+    edtCodPortal.Text := FCodigoOriginal.ToString;
+    Exit;
+  end;
+
   Qry := TFDQuery.Create(nil);
 
   try
@@ -154,7 +178,17 @@ begin
     Qry.ParamByName('ID').AsInteger := StrToInt(edtID.Text);
     Qry.ParamByName('COD').AsInteger := StrToInt(edtCodPortal.Text);
     Qry.ParamByName('Nome').AsString := Trim(edtNome.Text);
-    Qry.ExecSQL;
+    try
+      Qry.ExecSQL;
+    except
+      on E: Exception do
+      begin
+        ShowMessage('Não foi possível salvar o cliente. Se outra pessoa acabou ' +
+          'de cadastrar o mesmo código do portal, confira a lista e tente de ' +
+          'novo.' + sLineBreak + 'Detalhe: ' + E.Message);
+        Exit;   // não recarrega nem sai da tela de cadastro
+      end;
+    end;
   finally
     Qry.Free;
   end;
@@ -176,8 +210,9 @@ begin
   qryClientes.SQL.Text := 'SELECT ID, COD_PORTAL, NOME FROM CLIENTE';
 
   if Trim(edtBusca.Text) <> '' then
-    qryClientes.SQL.Add('WHERE NOME CONTAINING :BUSCA ' +
-                        ' OR CAST(COD_PORTAL AS VARCHAR(20)) CONTAINING :BUSCA');
+    qryClientes.SQL.Add('WHERE CAST(ID AS VARCHAR(20)) CONTAINING :BUSCA ' +
+                        'OR NOME CONTAINING :BUSCA ' +
+                        'OR CAST(COD_PORTAL AS VARCHAR(20)) CONTAINING :BUSCA');
 
   qryClientes.SQL.Add('ORDER BY COD_PORTAL');
 
@@ -185,6 +220,22 @@ begin
     qryClientes.ParamByName('BUSCA').AsString := Trim(edtBusca.Text);
 
   qryClientes.Open;
+end;
+
+function TFrameClientes.ClienteTemPedidos(AClienteId: Integer): Boolean;
+var
+  Qry: TFDQuery;
+begin
+  Qry := TFDQuery.Create(nil);
+  try
+    Qry.Connection := qryClientes.Connection;
+    Qry.SQL.Text := 'SELECT FIRST 1 1 FROM PEDIDO WHERE CLIENTE_ID = :ID';
+    Qry.ParamByName('ID').AsInteger := AClienteId;
+    Qry.Open;
+    Result := not Qry.IsEmpty;
+  finally
+    Qry.Free;
+  end;
 end;
 
 procedure TFrameClientes.edtBuscaChange(Sender: TObject);
@@ -208,9 +259,11 @@ end;
 
 procedure TFrameClientes.LimparFormulario;
 begin
-  edtID.Clear;
   edtCodPortal.Clear;
   edtNome.Clear;
+  edtCodPortal.ReadOnly := False;
+  lblAvisoCodigo.Caption := '';
+  FCodigoOriginal := 0;
 end;
 
 procedure TFrameClientes.MostrarFormulario;

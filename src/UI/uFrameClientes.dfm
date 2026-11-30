@@ -68,7 +68,8 @@ object FrameClientes: TFrameClientes
           item
             Expanded = False
             FieldName = 'ID'
-            Title.Caption = 'Id'
+            Title.Caption = 'C'#243'digo interno'
+            Width = 87
             Visible = True
           end
           item
@@ -109,6 +110,21 @@ object FrameClientes: TFrameClientes
         Width = 73
         Height = 15
         Caption = 'C'#243'digo Portal'
+      end
+      object lblAvisoCodigo: TLabel
+        Left = 111
+        Top = 122
+        Width = 506
+        Height = 21
+        AutoSize = False
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clDarkred
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        WordWrap = True
+        StyleElements = [seClient, seBorder]
       end
       object edtID: TEdit
         Left = 111
