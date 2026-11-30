@@ -1,0 +1,41 @@
+# ---------- Delphi: saídas de compilação ----------
+Win32/
+Win64/
+Win64x/
+Debug/
+Release/
+*.dcu
+*.dcp
+*.bpl
+*.bpi
+*.exe
+*.dll
+*.obj
+*.o
+*.a
+*.lib
+*.map
+*.rsm
+*.tds
+*.drc
+*.stat
+
+# ---------- Delphi: arquivos locais da IDE ----------
+__history/
+__recovery/
+*.~*
+*.local
+*.identcache
+*.dsk
+*.projdata
+*.tvsconfig
+*.otares
+*.cbtemp
+
+# ---------- Bancos de dados e backups ----------
+*.fdb
+*.gdb
+*.fbk
+
+# ---------- Configuração local (contém senhas): NÃO versionar ----------
+config.ini
