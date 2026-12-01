@@ -183,4 +183,11 @@ object FrameClientes: TFrameClientes
     Left = 504
     Top = 56
   end
+  object tmrBusca: TTimer
+    Enabled = False
+    Interval = 400
+    OnTimer = tmrBuscaTimer
+    Left = 560
+    Top = 112
+  end
 end
